@@ -73,7 +73,7 @@
   /* Equation/Func mode: the screens a calculation can be left on, the unknowns, and the polynomial written out */
   var BASE = { calc: 1, eqtype: 1, eqn: 1, eqed: 1, eqsol: 1, eqmsg: 1 };
   var UNK = "xyzt", SUP = ["", "", "²", "³", "⁴"];
-  var POLY = { 2: "<i>ax</i><sup>2</sup>+<i>bx</i>+<i>c</i>", 3: "<i>ax</i><sup>3</sup>+<i>bx</i><sup>2</sup>+<i>cx</i>+<i>d</i>", 4: "<i>ax</i><sup>4</sup>+<i>bx</i><sup>3</sup>+<i>cx</i><sup>2</sup>+<i>dx</i>+<i>e</i>" };
+  var POLY = { 2: "ax<sup>2</sup>+bx+c", 3: "ax<sup>3</sup>+bx<sup>2</sup>+cx+d", 4: "ax<sup>4</sup>+bx<sup>3</sup>+cx<sup>2</sup>+dx+e" };
 
   /* ---------- drawing a row of tokens ---------- */
   var RAD = '<svg class="kc-rad" viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12.5 L2.4 11.4 L5.2 18.6 L9.2 1 L10.4 1"/></svg>';
@@ -316,15 +316,16 @@
         for (i = 0; i < n; i++) { A.push(q.c.slice(i * (n + 1), i * (n + 1) + n)); rhs.push(q.c[i * (n + 1) + n]); }
         r = E.solveLinear(A, rhs);
         if (!r.sol) { st.msg = r.none ? "No Solution" : "Infinite Solution"; st.screen = "eqmsg"; return; }
-        r.sol.forEach(function (v, k) { sols.push({ h: "<i>" + UNK.charAt(k) + "</i>=", s: UNK.charAt(k) + "=", v: { re: v, im: null } }); });
+        r.sol.forEach(function (v, k) { sols.push({ h: UNK.charAt(k) + "=", s: UNK.charAt(k) + "=", v: { re: v, im: null } }); });
       } else {
         r = E.polyRoots(q.c);
         if (st.setup.cplx === false) r = r.filter(function (z) { return !z.im; });
         if (!r.length) { st.msg = "No Real Roots"; st.screen = "eqmsg"; return; }
-        r.forEach(function (z, k) { sols.push({ h: "<i>x</i>" + (r.length > 1 ? '<span class="kc-sb">' + (k + 1) + "</span>" : "") + "=", s: "x" + (r.length > 1 ? k + 1 : "") + "=", v: z }); });
-        E.polyExtrema(q.c).forEach(function (m) {
-          var cap = (n === 3 ? "Local " : "") + (m.kind === "min" ? "Minimum" : "Maximum") + " of <i>y</i>=" + POLY[n], caps = (n === 3 ? "Local " : "") + (m.kind === "min" ? "Minimum" : "Maximum");
-          sols.push({ cap: cap, caps: caps, h: "<i>x</i>=", s: "x=", v: { re: m.x, im: null } }, { cap: cap, caps: caps, h: "<i>y</i>=", s: "y=", v: { re: m.y, im: null } });
+        var hd = POLY[n] + "=0";               /* the real calculator keeps the equation on the top line */
+        r.forEach(function (z, k) { sols.push({ hd: hd, h: "x" + (r.length > 1 ? '<span class="kc-sb">' + (k + 1) + "</span>" : "") + "=", s: "x" + (r.length > 1 ? k + 1 : "") + "=", v: z }); });
+        if (n === 2) E.polyExtrema(q.c).forEach(function (m) {   /* lowest / highest point: quadratics only, as on the real one */
+          var caps = m.kind === "min" ? "Minimum" : "Maximum";
+          sols.push({ hd: hd, caps: caps, h: "x=", s: "x=", v: { re: m.x, im: null } }, { hd: hd, caps: caps, h: "y=", s: "y=", v: { re: m.y, im: null } });
         });
       }
       q.sols = sols; q.si = 0; q.view = null; st.screen = "eqsol";
@@ -485,21 +486,23 @@
     /* ---------- the screen ---------- */
     function ind(cls, txt, on) { return '<span class="kc-i ' + cls + (on ? " on" : "") + '">' + txt + "</span>"; }
     function lines(a) { return '<div class="kc-mn">' + a.map(function (l) { return "<div>" + l + "</div>"; }).join("") + "</div>"; }
-    function short(v) {                    /* a coefficient as it fits in its little box */
-      var x = E.num(v), t;
+    function short(v, w) {                 /* a coefficient as it fits in its column of w characters */
+      var x = E.num(v), t, p;
       if (x === 0) return "0";
-      t = Math.abs(x) < 1e6 && x === Math.round(x) ? String(x) : String(+x.toPrecision(4));
-      if (t.indexOf("e") >= 0 || t.replace("-", "").length > 6) { t = x.toExponential(1).split("e"); t = t[0] + "ᴇ" + (+t[1]); }
+      if (Math.abs(x) < 1e6 && x === Math.round(x)) t = String(x);
+      else for (p = 4; p >= 1; p--) { t = String(+x.toPrecision(p)); if (t.indexOf("e") < 0 && t.length <= w) break; }
+      if (t.indexOf("e") >= 0 || t.length > w) for (p = 1; p >= 0; p--) { t = x.toExponential(p).split("e"); t = t[0] + "ᴇ" + (+t[1]); if (t.length <= w) break; }
       return t.replace(/-/g, "−");
     }
     function eqGrid() {
       var q = st.eq, n = q.n, simul = q.kind === "simul", rows = simul ? n : 1, h = '<div class="kc-eq ' + (simul ? "sim" : "pol") + " n" + n + '">', r, k, lab;
+      if (simul) h += '<svg class="kc-br" viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M9 2C2 2 7 20 5.5 40 5 46 3.5 49 1 50c2.5 1 4 4 4.5 10C7 80 2 98 9 98"/></svg>';
       if (!simul) h += '<div class="kc-eqh">' + POLY[n] + "</div>";
       for (r = 0; r < rows; r++) {
         h += '<div class="kc-eqr">';
         for (k = 0; k <= n; k++) {
-          lab = simul ? (k < n ? "<i>" + UNK.charAt(k) + "</i>" + (k < n - 1 ? "+" : "=") : "") : (k < n ? "<i>x</i>" + (n - k > 1 ? "<sup>" + (n - k) + "</sup>" : "") + "+" : "");
-          h += '<span class="kc-ec' + (q.at === r * (n + 1) + k ? " on" : "") + '">' + short(q.c[r * (n + 1) + k]) + "</span>" + (lab ? '<span class="kc-ev">' + lab + "</span>" : "");
+          lab = simul ? (k < n ? UNK.charAt(k) + (k < n - 1 ? "+" : "=") : "") : (k < n ? "x" + (n - k > 1 ? "<sup>" + (n - k) + "</sup>" : "") + "+" : "");
+          h += '<span class="kc-ec' + (q.at === r * (n + 1) + k ? " on" : "") + '"><b>' + short(q.c[r * (n + 1) + k], 10 - n) + "</b></span>" + (lab ? '<span class="kc-ev">' + lab + "</span>" : "");
         }
         h += "</div>";
       }
@@ -510,7 +513,8 @@
       if (!st.on) return "";
       var top = '<div class="kc-st">' + ind("s", "S", st.shift) + ind("a", "A", st.alpha) + ind("m", "M", !E.isZero(st.vars.M)) + ind("io", "STO", st.sto) + ind("io", "RCL", st.screen === "recall") +
         ind("mt", '√<i class="b"></i>', s.io === 1) + ind("ang", s.ang, true) + ind("fx", s.fmt.k === "fix" ? "FIX" : "SCI", s.fmt.k !== "norm") +
-        ind("hs", "▲", sol ? q.si > 0 : st.screen === "calc" && (st.done ? st.hi > 0 : !st.row.length && st.hist.length > 0)) + ind("hs", "▼", sol ? q.si < q.sols.length - 1 : st.screen === "calc" && st.done && st.hi < st.hist.length - 1) + "</div>";
+        ind("hs dn", "▼", sol ? q.si < q.sols.length - 1 : st.screen === "calc" && st.done && st.hi < st.hist.length - 1) + ind("hs", "▲", sol ? q.si > 0 : st.screen === "calc" && (st.done ? st.hi > 0 : !st.row.length && st.hist.length > 0)) +
+        ind("cx", "i", !!q && q.kind === "poly" && s.cplx !== false && (st.screen === "eqed" || st.screen === "eqsol")) + "</div>";
       switch (st.screen) {
         case "error": return top + lines([st.err + " ERROR"]) + '<div class="kc-warn">⚠</div><div class="kc-bar">Back</div>';
         case "menu":
@@ -530,7 +534,7 @@
         case "eqn": return top + lines(st.pend === "simul" ? ["Simul Equation", "Number of Unknowns?", "Select 2~4"] : ["Polynomial", "Polynomial Degree?", "Select 2~4"]);
         case "eqmsg": return top + lines(["", st.msg]);
         case "eqed": return top + eqGrid();
-        case "eqsol": return top + '<div class="kc-ex">' + (sol.cap ? '<div class="kc-cap">' + sol.cap + "</div>" : "") + sol.h + '</div><div class="kc-rs">' + showC(sol.v, eqView()).h + "</div>";
+        case "eqsol": return top + '<div class="kc-mn kc-sl">' + (sol.hd ? "<div>" + sol.hd + "</div>" : "") + "<div>" + sol.h + '</div></div><div class="kc-rs">' + showC(sol.v, eqView()).h + "</div>";
       }
       return top + '<div class="kc-ex">' + hRow(st.row, st.done ? null : st.cur) + '</div><div class="kc-rs">' + (st.done ? answer().h : "") + "</div>";
     }
@@ -540,8 +544,9 @@
       lcd: lcd,
       note: function () { return note; },
       hint: function () {
+        var sol = st.screen === "eqsol" ? st.eq.sols[st.eq.si] : null;
         return st.on ? ({ menu: "1 = Calculate · A (the (−) key) = Equation · or ◀ ▶ ▲ ▼ then =", eqtype: "Equation mode: press 1 or 2 · MENU then 1 goes back to Calculate", eqn: "Press 2, 3 or 4",
-          eqed: "Type a number, = stores it · = again solves · AC clears every box", eqsol: "= or ▼ next answer · S⇔D decimal · AC back to the numbers", eqmsg: "AC goes back to the numbers" })[st.screen] || "" : "";
+          eqed: "Type a number, = stores it · = again solves · AC clears every number", eqsol: (sol && sol.caps ? "This is the " + sol.s.charAt(0) + "-value of the " + (sol.caps === "Minimum" ? "lowest" : "highest") + " point of y = ax² + bx + c · " : "") + "= or ▼ next answer · S⇔D decimal · AC back to the numbers", eqmsg: "AC goes back to the numbers" })[st.screen] || "" : "";
       },
       read: function () {
         var q = st.eq, sol = st.screen === "eqsol" ? q.sols[q.si] : null;
@@ -570,7 +575,7 @@
     ".kc-x{width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font:400 18px/1 system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0 0 2px}.kc-x:hover{background:#d8455a}",
     ".kc-lcdw{padding:9px 10px;border-radius:12px;background:linear-gradient(#0c0d0f,#1a1c20);box-shadow:inset 0 2px 5px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.14)}",
     ".kc-lcd{position:relative;height:118px;border-radius:5px;overflow:hidden;background:linear-gradient(175deg,#d6e2d1,#c3d0be);color:#10140f;box-shadow:inset 0 2px 7px rgba(30,45,30,.45);cursor:default}.kc-lcd.off{background:linear-gradient(175deg,#bcc8b8,#aebaa9)}",
-    ".kc-st{display:flex;align-items:center;gap:5px;height:15px;padding:2px 7px 0;font:800 8.5px/1 'Helvetica Neue',Arial,sans-serif}.kc-i{visibility:hidden}.kc-i.on{visibility:visible}.kc-i.s,.kc-i.a,.kc-i.ang{background:#10140f;color:#d2decd;padding:1.5px 3px;border-radius:2px}.kc-i.io{display:none}.kc-i.io.on{display:inline}.kc-i.mt{margin-left:26px;font-size:10px}.kc-i i.b{display:inline-block;width:.55em;height:.62em;border:1px solid currentColor;margin-left:.5px;vertical-align:-.02em}.kc-i.fx{margin-left:6px}.kc-i.hs{font-size:8px}.kc-i.hs:nth-last-child(2){margin-left:auto}.kc-i.fx:not(.on){display:none}",
+    ".kc-st{display:flex;align-items:center;gap:5px;height:15px;padding:2px 7px 0;font:800 8.5px/1 'Helvetica Neue',Arial,sans-serif}.kc-i{visibility:hidden}.kc-i.on{visibility:visible}.kc-i.s,.kc-i.a,.kc-i.ang{background:#10140f;color:#d2decd;padding:1.5px 3px;border-radius:2px}.kc-i.io{display:none}.kc-i.io.on{display:inline}.kc-i.mt{margin-left:26px;font-size:10px}.kc-i i.b{display:inline-block;width:.55em;height:.62em;border:1px solid currentColor;margin-left:.5px;vertical-align:-.02em}.kc-i.fx{margin-left:6px}.kc-i.hs{font-size:8px}.kc-i.dn{margin-left:auto}.kc-i.cx{margin-left:5px;font:italic 700 10.5px/1 'Times New Roman',Times,serif}.kc-i.fx:not(.on){display:none}",
     ".kc-ex{position:absolute;left:8px;right:8px;top:16px;height:62px;padding-top:3px;overflow:hidden;white-space:nowrap;font:17px/1.3 'STIX Two Math','Cambria Math','Latin Modern Math','Times New Roman',Times,serif}",
     ".kc-rs{position:absolute;right:8px;bottom:5px;left:8px;text-align:right;white-space:nowrap;font:700 23px/1.1 'Helvetica Neue',Helvetica,Arial,sans-serif;letter-spacing:.01em}.kc-rs .kc-fr{font-size:.66em;font-weight:700}.kc-rs .kc-pw{font-size:.6em;vertical-align:.75em}.kc-rs .kc-pi{font-family:'Times New Roman',serif;font-weight:700}",
     ".kc-fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 2px;font-size:.88em;line-height:1.12}.kc-fr>span{display:block;padding:0 2px;min-width:.7em;text-align:center;white-space:nowrap}.kc-fr>span:first-child{align-self:stretch;border-bottom:1.5px solid currentColor;padding-bottom:1px}.kc-fr>span:last-child{padding-top:1px}",
@@ -581,11 +586,11 @@
     ".kc-mn{padding:3px 9px;font:700 14px/1.32 Menlo,Consolas,'DejaVu Sans Mono',monospace;white-space:nowrap}.kc-mn .off{opacity:.42}.kc-st+.kc-mn{padding-top:1px}.kc-pg{position:absolute;right:7px;top:3px;font-size:8px;line-height:1.25;text-align:center}",
     ".kc-warn{position:absolute;left:0;right:0;top:44px;text-align:center;font-size:25px;line-height:1}.kc-bar{position:absolute;left:10px;right:10px;bottom:6px;background:#10140f;color:#d2decd;font:700 13.5px/1.35 Menlo,Consolas,monospace;padding:0 6px}",
     ".kc-modes{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1.5px solid #10140f;margin:3px 6px 0}.kc-modes>div{position:relative;height:36px;display:grid;place-items:center;text-align:center;font:700 10.5px/1.05 'Helvetica Neue',Arial,sans-serif;border-right:1.5px solid #10140f}.kc-modes>div:nth-child(4n){border-right:0}.kc-modes>div:nth-child(n+5){border-top:1.5px solid #10140f}.kc-modes>div.on{background:#10140f;color:#d2decd}.kc-modes small{position:absolute;right:2px;bottom:1px;font-size:8px}.kc-modes svg{width:27px;height:19px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;display:block}.kc-modes+.kc-mn{font-size:13.5px}",
-    ".kc-eq{position:absolute;left:7px;right:7px;top:17px;font:700 11.5px/1 'Helvetica Neue',Arial,sans-serif}.kc-eq.sim{padding-left:5px;border-left:2px solid #10140f;border-radius:7px 0 0 7px}.kc-eqh{margin:0 0 3px 1px;font:italic 13px/1.15 'Times New Roman',Times,serif}.kc-eqh sup{font-size:.65em;font-style:normal;line-height:0}",
-    ".kc-eqr{display:flex;align-items:center;height:15px;white-space:nowrap}.kc-ec{flex:1 1 0;min-width:0;height:13px;line-height:12px;padding:0 3px;text-align:right;overflow:hidden;border:1px solid rgba(16,20,15,.38);border-radius:2px;font-variant-numeric:tabular-nums}.kc-ec.on{background:#10140f;border-color:#10140f;color:#d2decd}",
-    ".kc-ev{flex:none;min-width:19px;padding:0 2px;font:700 12px/1 'Times New Roman',Times,serif;text-align:left}.kc-ev sup{font-size:.65em;line-height:0}.kc-eq.n4 .kc-ev{min-width:15px;padding:0 1px}.kc-eq.n4{font-size:10.5px}",
+    ".kc-eq{position:absolute;left:7px;right:7px;top:17px;font:700 12px/1 Menlo,Consolas,'DejaVu Sans Mono',monospace}.kc-eq.sim{padding-left:13px}.kc-br{position:absolute;left:1px;top:0;width:9px;height:100%;fill:none;stroke:#10140f;stroke-width:1.5;stroke-linecap:round;overflow:visible}.kc-eqh{margin:-1px 0 3px 1px;font-size:11.5px;line-height:1.15}.kc-eqh sup,.kc-ev sup,.kc-mn sup{font-size:.68em;line-height:0}",
+    ".kc-eqr{display:flex;align-items:center;height:15px;white-space:nowrap}.kc-ec{flex:1 1 0;min-width:0;line-height:14px;text-align:right;overflow:hidden;font-variant-numeric:tabular-nums}.kc-ec b{display:inline-block;padding:0 2px;border-radius:1.5px;font-weight:700}.kc-ec.on b{background:#10140f;color:#d2decd}",
+    ".kc-ev{flex:none;min-width:22px;padding-right:1px;text-align:left}.kc-eq.n4{font-size:10.5px}.kc-eq.n4 .kc-ev{min-width:17px}.kc-eq.n4 .kc-ec b{padding:0 1px}",
     ".kc-eix{position:absolute;left:8px;right:8px;bottom:3px;height:40px;display:flex;align-items:flex-end;overflow:hidden;white-space:nowrap;font:16px/1.3 'STIX Two Math','Cambria Math','Latin Modern Math','Times New Roman',Times,serif}.kc-eix>*{flex:none}",
-    ".kc-cap{font:700 10.5px/1.5 'Helvetica Neue',Arial,sans-serif;letter-spacing:.01em}.kc-cap i{font:italic 12px/1 'Times New Roman',Times,serif}.kc-cap sup{font-size:.65em;line-height:0}.kc-im{font-family:'Times New Roman',Times,serif;margin-left:2px}",
+    ".kc-im{font-family:'Times New Roman',Times,serif;margin-left:2px}",
     ".kc-vars{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px 6px;padding:3px 8px;font:700 11px/1.5 Menlo,Consolas,monospace;white-space:nowrap}.kc-vars div{overflow:hidden}.kc-vars .kc-pw{font-size:.75em}",
     ".kc-ctl{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:auto auto;gap:5px 7px;margin-top:11px;align-items:end}",
     ".kc-k{display:flex;flex-direction:column;align-items:stretch;min-width:0}.kc-l{height:12px;display:flex;justify-content:space-between;align-items:flex-end;gap:2px;padding:0 1px 1.5px;font:700 8px/1 'Helvetica Neue',Arial,sans-serif;white-space:nowrap;pointer-events:none}.kc-l .sh{color:#f1c84c}.kc-l .al{color:#ff8098}.kc-l .xx{color:#79b4ff;font-size:7px}.kc-l sup,.kc-l sub{font-size:.75em;line-height:0}.kc-l i.b,.kc-key i.b{display:inline-block;width:.52em;height:.62em;border:1px solid currentColor;margin:0 1px;vertical-align:-.02em}.kc-l sup i.b,.kc-key sup i.b,.kc-key sub i.b{width:.6em;height:.66em}",
