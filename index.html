@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Calculator">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#e9ecdf">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<title>STEP UP · Scientific Calculator</title>
+<style>
+  html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(circle at 20% 10%,#fdfbf0,#eef0e6 60%,#e3e7dc) fixed;color:#1f2420;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+  main{max-width:520px;padding:calc(40px + env(safe-area-inset-top)) 28px 120px}
+  h1{font-size:34px;line-height:1.1;margin:0 0 10px;letter-spacing:-.02em}
+  p{font-size:16px;line-height:1.55;color:#4a5148;margin:0 0 14px}
+  ul{margin:0;padding:0 0 0 20px;font-size:15px;line-height:1.7;color:#4a5148}
+  kbd{font:600 12.5px/1 ui-monospace,Menlo,monospace;background:#fff;border:1px solid #cfd3c8;border-bottom-width:2px;border-radius:6px;padding:3px 6px;white-space:nowrap}
+  button.go{margin-top:18px;font:700 15px/1 inherit;padding:13px 18px;border-radius:14px;border:0;background:#1c1f23;color:#fff;cursor:pointer;box-shadow:0 4px 0 #0c0d0f}
+</style>
+</head>
+<body>
+<main>
+  <h1>Scientific Calculator</h1>
+  <p>A practice calculator with the same keys as the natural-display school calculator. Press the round button at the bottom right to open or close it, and drag it where you like.</p>
+  <ul>
+    <li><kbd>SHIFT</kbd> uses the yellow labels, <kbd>ALPHA</kbd> the red ones.</li>
+    <li><kbd>S⇔D</kbd> switches an answer between a fraction and a decimal.</li>
+    <li><kbd>×10ˣ</kbd> is for standard form: <kbd>3</kbd> <kbd>×10ˣ</kbd> <kbd>8</kbd> means 3 × 10⁸.</li>
+    <li><kbd>SHIFT</kbd> <kbd>MENU</kbd> opens SETUP (degrees or radians, decimal places, fraction or decimal answers).</li>
+    <li><kbd>MENU</kbd> then <kbd>(−)</kbd> (the key marked A) opens Equation mode: simultaneous equations and polynomials. <kbd>MENU</kbd> <kbd>1</kbd> goes back.</li>
+    <li>On an iPad: Share → Add to Home Screen opens it full screen like an app.</li>
+    <li>Click the calculator once and you can type on your keyboard too.</li>
+  </ul>
+  <button class="go" type="button" onclick="StepUpCalc.open()">Open the calculator</button>
+</main>
+<script>window.STEPUP_CALC_CONFIG = { maxScale: 2.4, center: true };</script>
+<script src="calc-engine.js"></script>
+<script src="calc.js"></script>
+<script>addEventListener("load", function () { StepUpCalc.open(); });</script>
+</body>
+</html>
