@@ -142,4 +142,15 @@ T("power off and on stays in Equation", "menu neg 1 2 3 eq shift ac on", "eqed",
 T("Initialize All returns to Calculate", "menu neg 1 2 shift 9 3 eq ac", "calc", "screen");
 T("variables work in a box", "5 sto neg menu neg 1 2 alpha neg eq", "5,0,0,0,0,0", "eq.cells");
 T("calculate still works", "1 add 2 eq", "3");
+/* SETUP > Digit Separator: a comma every three digits of the whole-number part (on by default) */
+function plain(h) { return h.replace(/<[^>]+>/g, "").replace(/\s+/g, " "); }
+function L(name, seq, want, saved) { const m = Model(saved); m.keys(seq); const got = plain(m.lcd()); if (got.indexOf(want) >= 0) pass++; else { fail++; console.log("FAIL", name, "| want:", want, "| lcd:", got); } return m; }
+L("separator in what is typed", "1 2 3 4 5 6 7 mul 2", "1,234,567 × 2");
+L("separator in the answer", "1 2 3 4 5 6 7 mul 2 eq", "2,469,134");
+L("decimals are not grouped", "1 2 3 4 dot 5 6 7 8 eq sd", "1,234.5678");
+L("short numbers stay as they are", "9 9 9 add 1 eq", "1,000");
+L("three digits: no comma", "1 2 3 eq", "123");
+L("fraction parts are grouped", "1 div 3 0 0 0 eq", "3,000");
+L("negative answer", "neg 1 2 3 4 5 eq", "−12,345");
+L("separator off in SETUP", "1 2 3 4 5 6 7 mul 2 eq", "2469134", { setup: { io: 1, ang: "D", fmt: { k: "norm", n: 1 }, frac: "d/c", cplx: true, sep: false } });
 console.log(pass + " PASS, " + fail + " FAIL");
