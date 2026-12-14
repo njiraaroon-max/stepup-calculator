@@ -38,7 +38,7 @@ await p.keyboard.press("Backspace"); await p.keyboard.type("+(2^3"); await p.key
 ok("keyboard: brackets, power, arrow", (await read(p)).res === "38", await read(p));
 await click(p, "shift");
 ok("SHIFT lights up", (await read(p)).shift && await p.$eval(".kc", e => e.classList.contains("sh-on")) && await p.$eval(".kc-i.s", e => e.classList.contains("on")));
-await click(p, "shift calc");
+await click(p, "optn");   // SHIFT is on: this is QR, which the practice calculator does not have
 ok("unused key explains itself", /not needed|other modes/.test(await p.$eval(".kc-note", e => e.textContent)), await p.$eval(".kc-note", e => e.textContent));
 // typing an answer on the page while the calculator is open
 const inp = await p.$(".ty input, input[type=text], input[inputmode]");
