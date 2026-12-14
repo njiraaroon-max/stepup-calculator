@@ -206,4 +206,21 @@ T("the x inside ∫ is not asked for", "int 2 x right 0 right alpha neg right al
 T("x in a limit is asked for", "int 2 x right 0 right x right alpha calc 9 shift calc 1 eq eq", "3");
 L("∫ on the screen", "int x sq right 0 right 1", "10x2dx");
 L("d/dx on the screen", "shift int x sq right 3", "ddx(x2)x=3");
+/* a number typed before the fraction key becomes the top of the fraction (his request 2026-12-14) */
+T("number then fraction key", "3 frac 4 eq", "3/4");
+T("the whole number goes on top", "3 6 0 frac 5 eq", "72");
+T("a decimal goes on top", "1 dot 5 frac 3 eq", "1/2");
+T("only the number just before it", "1 add 2 frac 4 eq", "3/2");
+T("after a bracket: empty fraction as before", "lp 1 add 2 rp frac 1 down 2 eq", "3/2");
+T("a letter goes on top", "6 sto x ac x frac 3 eq", "2");
+T("number before a letter stays outside", "6 sto x ac 2 x frac 3 eq", "4");
+T("π goes on top", "shift exp frac 2 eq", "1/2π");
+T("fraction key first still works", "frac 3 down 4 eq", "3/4");
+T("inside a root", "sqrt 9 frac 4 eq", "3/2");
+T("typed line", "3 6 0 frac 5", "(360)/(5)", "expr");
+T("then on with the sum", "3 frac 4 right add 1 frac 4 eq", "1");
+T("UNDO puts the number back", "3 6 0 frac alpha del", "360", "expr");
+T("DEL in the empty bottom goes back to the top", "3 6 frac del del 5 down 7 eq", "5");
+T("after an answer: a new empty fraction", "1 add 1 eq frac 1 down 4 eq", "1/4");
+T("x over a number, then solve", "x frac 3 6 0 right alpha calc 2 frac 5 right shift calc eq", "144");
 console.log(pass + " PASS, " + fail + " FAIL");
